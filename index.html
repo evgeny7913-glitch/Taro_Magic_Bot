@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Таро Гадание</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --neon-purple: #b026ff;
+            --neon-purple-glow: rgba(176, 38, 255, 0.4);
+            --neon-teal: #00cec9;
+            --neon-teal-glow: rgba(0, 206, 201, 0.4);
+            --dark-bg: #0a0a0f;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.7);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--dark-bg);
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: var(--text-primary);
+            position: relative;
+        }
+
+        /* Animated background gradient */
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(176, 38, 255, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(0, 206, 201, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(176, 38, 255, 0.1) 0%, transparent 40%);
+            animation: rotate 30s linear infinite;
+            z-index: -1;
+        }
+
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .container {
+            max-width: 480px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Glass Card Component */
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            box-shadow: 
+                0 8px 32px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            padding: 32px;
+            width: 100%;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                90deg,
+                transparent,
+                rgba(255, 255, 255, 0.05),
+                transparent
+            );
+            transition: left 0.5s;
+        }
+
+        .glass-card:hover::before {
+            left: 100%;
+        }
+
+        /* Typography */
+        h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, var(--neon-purple), var(--neon-teal));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 30px var(--neon-purple-glow);
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 16px;
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+
+        /* Buttons */
+        .btn {
+            background: linear-gradient(135deg, var(--neon-purple), #7c3aed);
+            border: none;
+            color: white;
+            padding: 16px 32px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 16px;
+            cursor: pointer;
+            width: 100%;
+            margin: 8px 0;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            box-shadow: 
+                0 4px 20px var(--neon-purple-glow),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+            box-shadow: 0 2px 10px var(--neon-purple-glow);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            border: 1px solid var(--neon-teal);
+            color: var(--neon-teal);
+            box-shadow: 0 0 20px rgba(0, 206, 201, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(0, 206, 201, 0.1);
+            box-shadow: 0 0 30px var(--neon-teal-glow);
+        }
+
+        /* Card Deck */
+        .cards-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            margin: 24px 0;
+            perspective: 1000px;
+        }
+
+        .tarot-card {
+            width: 80px;
+            height: 120px;
+            background: linear-gradient(135deg, rgba(176, 38, 255, 0.2), rgba(0, 206, 201, 0.2));
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            cursor: pointer;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .tarot-card::before {
+            content: '✦';
+            color: rgba(255, 255, 255, 0.3);
+            font-size: 28px;
+        }
+
+        .tarot-card:hover {
+            transform: translateY(-10px) rotateY(10deg);
+            box-shadow: 
+                0 20px 40px rgba(176, 38, 255, 0.3),
+                0 0 30px var(--neon-purple-glow);
+            border-color: var(--neon-purple);
+        }
+
+        .tarot-card.selected {
+            transform: rotateY(180deg);
+            background: linear-gradient(135deg, var(--neon-purple), var(--neon-teal));
+            border-color: white;
+            box-shadow: 
+                0 0 40px var(--neon-purple-glow),
+                0 0 60px var(--neon-teal-glow);
+        }
+
+        .tarot-card.revealed {
+            background: var(--glass-bg);
+            transform: rotateY(0deg);
+        }
+
+        /* Reading Result */
+        .reading-result {
+            display: none;
+            animation: fadeIn 0.6s ease;
+        }
+
+        .reading-result.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card-display {
+            width: 200px;
+            height: 320px;
+            margin: 0 auto 24px;
+            background: linear-gradient(135deg, var(--neon-purple), var(--neon-teal));
+            border-radius: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 
+                0 20px 60px rgba(176, 38, 255, 0.4),
+                0 0 40px rgba(0, 206, 201, 0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-display::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(
+                45deg,
+                transparent 30%,
+                rgba(255, 255, 255, 0.1) 50%,
+                transparent 70%
+            );
+            animation: shine 3s infinite;
+        }
+
+        @keyframes shine {
+            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+        }
+
+        .card-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3));
+        }
+
+        .card-name {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .card-meaning {
+            font-size: 14px;
+            opacity: 0.9;
+            line-height: 1.4;
+        }
+
+        .interpretation {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 16px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: left;
+        }
+
+        .interpretation h3 {
+            color: var(--neon-teal);
+            margin-bottom: 12px;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .interpretation p {
+            color: var(--text-secondary);
+            line-height: 1.6;
+            font-size: 15px;
+        }
+
+        /* Progress indicator */
+        .progress-dots {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin: 20px 0;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transition: all 0.3s;
+        }
+
+        .dot.active {
+            background: var(--neon-purple);
+            box-shadow: 0 0 10px var(--neon-purple-glow);
+            width: 24px;
+            border-radius: 4px;
+        }
+
+        /* Hidden screens */
+        .screen {
+            display: none;
+            width: 100%;
+        }
+
+        .screen.active {
+            display: block;
+            animation: slideIn 0.4s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* Sparkle animation */
+        .sparkle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: white;
+            border-radius: 50%;
+            animation: sparkle 2s infinite;
+            pointer-events: none;
+        }
+
+        @keyframes sparkle {
+            0%, 100% { opacity: 0; transform: scale(0); }
+            50% { opacity: 1; transform: scale(1); }
+        }
+
+        /* Responsive */
+        @media (max-width: 380px) {
+            .tarot-card {
+                width: 70px;
+                height: 105px;
+            }
+            h1 { font-size: 28px; }
+            .card-display {
+                width: 180px;
+                height: 280px;
+            }
+        }
+
+        /* Loading animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Screen 1: Welcome -->
+        <div class="screen active" id="welcome-screen">
+            <div class="glass-card">
+                <h1>🔮 Таро</h1>
+                <p class="subtitle">Откройте тайны судьбы через древнее искусство карт Таро. Сосредоточьтесь на своём вопросе и выберите карту.</p>
+                
+                <div class="progress-dots">
+                    <div class="dot active"></div>
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                </div>
+
+                <button class="btn" onclick="startReading()">
+                    Начать гадание
+                </button>
+                <button class="btn btn-secondary" onclick="showHistory()">
+                    История гаданий
+                </button>
+            </div>
+        </div>
+
+        <!-- Screen 2: Card Selection -->
+        <div class="screen" id="selection-screen">
+            <div class="glass-card">
+                <h1>Выберите карту</h1>
+                <p class="subtitle">Сосредоточьтесь на вопросе и нажмите на одну из карт</p>
+                
+                <div class="cards-container" id="cards-grid">
+                    <!-- Cards generated by JS -->
+                </div>
+
+                <div class="progress-dots">
+                    <div class="dot"></div>
+                    <div class="dot active"></div>
+                    <div class="dot"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Screen 3: Reading Result -->
+        <div class="screen" id="result-screen">
+            <div class="glass-card">
+                <div class="reading-result active" id="reading-content">
+                    <!-- Content generated by JS -->
+                </div>
+
+                <div class="progress-dots">
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                    <div class="dot active"></div>
+                </div>
+
+                <button class="btn" onclick="resetReading()" style="margin-top: 20px;">
+                    Новое гадание
+                </button>
+                <button class="btn btn-secondary" onclick="shareReading()">
+                    Поделиться
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Telegram WebApp
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+
+        // Tarot cards data
+        const tarotCards = [
+            { name: "Шут", icon: "🃏", meaning: "Начало пути, спонтанность, невинность", interpretation: "Сейчас идеальное время для новых начинаний. Доверьтесь интуиции и не бойтесь рисковать. Вселенная поддерживает ваши смелые шаги." },
+            { name: "Маг", icon: "🎩", meaning: "Сила воли, мастерство, концентрация", interpretation: "У вас есть все необходимые ресурсы для достижения цели. Проявите решительность и используйте свои таланты. Время действовать!" },
+            { name: "Жрица", icon: "🌙", meaning: "Интуиция, тайны, внутренний голос", interpretation: "Прислушайтесь к своей интуиции. Ответы приходят в тишине и медитации. Не торопите события — зрелость идеи важна." },
+            { name: "Императрица", icon: "👑", meaning: "Изобилие, плодородие, забота", interpretation: "Период роста и процветания. Ваши проекты принесут плоды. Позаботьтесь о себе и близких — это время гармонии." },
+            { name: "Император", icon: "⚔️", meaning: "Власть, структура, ответственность", interpretation: "Время взять под контроль ситуацию. Будьте организованны и последовательны. Ваш авторитет растёт." },
+            { name: "Иерофант", icon: "📿", meaning: "Традиции, духовность, наставничество", interpretation: "Обратитесь к мудрости предков или найдите наставника. Традиционные ценности помогут найти верный путь." },
+            { name: "Влюблённые", icon: "💕", meaning: "Любовь, выбор, гармония", interpretation: "Важный выбор стоит перед вами. Следуйте сердцу, но не забывайте о разуме. Отношения требуют внимания." },
+            { name: "Колесница", icon: "🏆", meaning: "Победа, воля, движение", interpretation: "Успех близок! Направьте энергию в нужное русло. Препятствия преодолимы при сильном намерении." },
+            { name: "Сила", icon: "🦁", meaning: "Мужество, терпение, внутренняя сила", interpretation: "Ваша внутренняя с stronger than external circumstances. Мягкость и терпение сильнее агрессии. Верьте в себя." },
+            { name: "Отшельник", icon: "🕯️", meaning: "Поиск истины, уединение, мудрость", interpretation: "Время временно отстраниться от суеты. Ответы придут в одиночестве. Не бойтесь быть одному." },
+            { name: "Колесо Фортуны", icon: "☸️", meaning: "Циклы, судьба, перемены", interpretation: "Жизнь — это циклы взлётов и падений. Сейчас наступает поворотный момент. Будьте готовы к изменениям." },
+            { name: "Справедливость", icon: "⚖️", meaning: "Баланс, закон, честность", interpretation: "Ваши действия имеют последствия. Будьте честны с собой и другими. Справедливость восторжествует." },
+            { name: "Повешенный", icon: "🙃", meaning: "Жертва, ожидание, новый взгляд", interpretation: "Иногда нужно остановиться, чтобы увидеть картину целиком. Жертва сейчас принесёт плоды позже." },
+            { name: "Смерть", icon: "💀", meaning: "Трансформация, конец цикла, обновление", interpretation: "Что-то уходит из вашей жизни, чтобы освободить место для нового. Не сопротивляйтесь переменам." },
+            { name: "Умеренность", icon: "🏺", meaning: "Баланс, терпение, золотая середина", interpretation: "Избегайте крайностей. Ищите компромиссы и сохраняйте внутренний покой. Гармония — ключ к успеху." },
+            { name: "Дьявол", icon: "😈", meaning: "Искушение, зависимость, материальность", interpretation: "Будьте внимательны к своим слабостям. Не позволяйте страхам и желаниям контролировать вас. Освобождение возможно." },
+            { name: "Башня", icon: "🌩️", meaning: "Внезапные перемены, разрушение, прозрение", interpretation: "Неожиданные события разрушают старое. Это шок, но освобождение от иллюзий. Стройте новое на прочном фундаменте." },
+            { name: "Звезда", icon: "⭐", meaning: "Надежда, вдохновение, духовность", interpretation: "После трудностей приходит время надежды. Верьте в лучшее — ваши мечты осуществимы. Свет в конце тоннеля." },
+            { name: "Луна", icon: "🌑", meaning: "Иллюзии, страхи, подсознание", interpretation: "Не всё так, как кажется. Разберитесь в своих страхах. Интуиция подскажет, где правда, а где обман." },
+            { name: "Солнце", icon: "☀️", meaning: "Радость, успех, ясность", interpretation: "Период счастья и процветания. Всё складывается удачно. Делитесь своим светом с миром!" },
+            { name: "Суд", icon: "📯", meaning: "Возрождение, прощение, оценка", interpretation: "Время подвести итоги и начать новую главу. Простите себя и других. Высшие силы благоволят вам." },
+            { name: "Мир", icon: "🌍", meaning: "Завершение, целостность, достижение", interpretation: "Цикл завершён успешно. Вы достигли гармонии и целостности. Наслаждайтесь плодами своего труда." }
+        ];
+
+        let selectedCard = null;
+        let readingHistory = JSON.parse(localStorage.getItem('taroHistory') || '[]');
+
+        function startReading() {
+            document.getElementById('welcome-screen').classList.remove('active');
+            document.getElementById('selection-screen').classList.add('active');
+            generateCards();
+            
+            // Haptic feedback
+            if (tg.HapticFeedback) {
+                tg.HapticFeedback.impactOccurred('light');
+            }
+        }
+
+        function generateCards() {
+            const container = document.getElementById('cards-grid');
+            container.innerHTML = '';
+            
+            // Create 12 face-down cards
+            for (let i = 0; i < 12; i++) {
+                const card = document.createElement('div');
+                card.className = 'tarot-card';
+                card.onclick = () => selectCard(i);
+                
+                // Add random delay for floating animation
+                card.style.animationDelay = `${i * 0.1}s`;
+                
+                container.appendChild(card);
+            }
+        }
+
+        function selectCard(index) {
+            if (selectedCard !== null) return;
+            
+            selectedCard = index;
+            
+            // Random card from deck
+            const randomCard = tarotCards[Math.floor(Math.random() * tarotCards.length)];
+            
+            // Visual selection
+            const cards = document.querySelectorAll('.tarot-card');
+            cards[index].classList.add('selected');
+            
+            // Haptic feedback
+            if (tg.HapticFeedback) {
+                tg.HapticFeedback.impactOccurred('medium');
+                setTimeout(() => tg.HapticFeedback.notificationOccurred('success'), 400);
+            }
+            
+            // Delay for flip animation
+            setTimeout(() => {
+                showResult(randomCard);
+            }, 800);
+        }
+
+        function showResult(card) {
+            document.getElementById('selection-screen').classList.remove('active');
+            document.getElementById('result-screen').classList.add('active');
+            
+            const content = document.getElementById('reading-content');
+            content.innerHTML = `
+                <div class="card-display">
+                    <div class="card-icon">${card.icon}</div>
+                    <div class="card-name">${card.name}</div>
+                    <div class="card-meaning">${card.meaning}</div>
+                </div>
+                
+                <div class="interpretation">
+                    <h3>🔮 Толкование</h3>
+                    <p>${card.interpretation}</p>
+                </div>
+                
+                <div class="interpretation" style="margin-top: 12px;">
+                    <h3>✨ Совет</h3>
+                    <p>${getAdvice(card.name)}</p>
+                </div>
+            `;
+            
+            // Save to history
+            saveReading(card);
+            
+            // Setup Main Button
+            tg.MainButton.setText('Новое гадание');
+            tg.MainButton.show();
+            tg.MainButton.onClick(resetReading);
+        }
+
+        function getAdvice(cardName) {
+            const advice = {
+                "Шут": "Рискните, но не будьте наивны. Проверяйте факты.",
+                "Маг": "Действуйте уверенно. У вас есть сила изменить реальность.",
+                "Жрица": "Тихий голос внутри знает ответ. Прислушайтесь.",
+                "Императрица": "Творите и плодотворите. Природа на вашей стороне.",
+                "Император": "Возьмите ответственность. Структура поможет достичь цели.",
+                "Иерофант": "Уважайте традиции, но не следуйте слепо.",
+                "Влюблённые": "Сердце знает, но разум должен одобрить.",
+                "Колесница": "Двигайтесь вперёд, не оглядываясь на сомнения.",
+                "Сила": "Мягкость побеждает жёсткость. Терпение — ваша суперсила.",
+                "Отшельник": "Временное одиночество — путь к мудрости.",
+                "Колесо Фортуны": "Принимайте изменения как естественный ритм жизни.",
+                "Справедливость": "Будьте честны — даже если это сложно.",
+                "Повешенный": "Иногда нужно отпустить, чтобы получить.",
+                "Смерть": "Не цепляйтесь за прошлое. Новое уже стучит в дверь.",
+                "Умеренность": "Баланс — искусство. Найдите свою золотую середину.",
+                "Дьявол": "Освободитесь от цепей, которые вы сами себе куёте.",
+                "Башня": "Разрушение — начало нового строительства.",
+                "Звезда": "Верьте. Надежда — самая мощная сила.",
+                "Луна": "Не верьте всему, что видите. Копайте глубже.",
+                "Солнце": "Сияйте! Ваше время пришло.",
+                "Суд": "Простите прошлое. Будущее начинается сейчас.",
+                "Мир": "Вы достигли цели. Пора наслаждаться результатом."
+            };
+            return advice[cardName] || "Доверьтесь своей интуиции.";
+        }
+
+        function saveReading(card) {
+            const reading = {
+                card: card.name,
+                date: new Date().toISOString(),
+                icon: card.icon
+            };
+            readingHistory.unshift(reading);
+            if (readingHistory.length > 10) readingHistory.pop();
+            localStorage.setItem('taroHistory', JSON.stringify(readingHistory));
+        }
+
+        function resetReading() {
+            selectedCard = null;
+            tg.MainButton.hide();
+            
+            document.getElementById('result-screen').classList.remove('active');
+            document.getElementById('welcome-screen').classList.add('active');
+            
+            if (tg.HapticFeedback) {
+                tg.HapticFeedback.impactOccurred('light');
+            }
+        }
+
+        function shareReading() {
+            const text = `🔮 Моё гадание на Таро:\n\n${selectedCard ? tarotCards.find(c => c.name === document.querySelector('.card-name').textContent)?.name : 'Карта'}\n\nУзнай свою судьбу в мини-приложении!`;
+            
+            if (tg.shareGameScore) {
+                tg.shareGameScore();
+            } else {
+                tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent(text)}`);
+            }
+        }
+
+        function showHistory() {
+            if (readingHistory.length === 0) {
+                tg.showAlert('История пуста. Сделайте первое гадание!');
+                return;
+            }
+            
+            const historyText = readingHistory.map((r, i) => 
+                `${i + 1}. ${r.icon} ${r.card} — ${new Date(r.date).toLocaleDateString('ru-RU')}`
+            ).join('\n');
+            
+            tg.showAlert(`📜 Последние гадания:\n\n${historyText}`);
+        }
+
+        // Add sparkles on click
+        document.addEventListener('click', (e) => {
+            createSparkle(e.clientX, e.clientY);
+        });
+
+        function createSparkle(x, y) {
+            const sparkle = document.createElement('div');
+            sparkle.className = 'sparkle';
+            sparkle.style.left = x + 'px';
+            sparkle.style.top = y + 'px';
+            document.body.appendChild(sparkle);
+            setTimeout(() => sparkle.remove(), 2000);
+        }
+
+        // Theme adaptation
+        if (tg.colorScheme === 'dark') {
+            document.documentElement.style.setProperty('--dark-bg', '#0a0a0f');
+        }
+    </script>
+</body>
+</html>
